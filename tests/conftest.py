@@ -44,8 +44,18 @@ def client(db_session):
     app.dependency_overrides.clear()
 
 
+def request_otp(client, email):
+    from app.services import auth_service
+    sent = {}
+    with pytest.MonkeyPatch.context() as mp:
+        mp.setattr(auth_service, "send_otp_email", lambda e, c: sent.update(code=c))
+        client.post("/api/v1/auth/register/otp", json={"email": email})
+    return sent.get("code", "000000")
+
+
 def register(client, email="a@example.com", name="Asha K"):
-    r = client.post("/api/v1/auth/register", json={"name": name, "email": email, "password": "Passw0rdX"})
+    otp = request_otp(client, email)
+    r = client.post("/api/v1/auth/register", json={"name": name, "email": email, "password": "Passw0rdX", "otp": otp})
     assert r.status_code == 201, r.text
     d = r.json()
     return {"Authorization": f"Bearer {d['access_token']}"}, d

@@ -22,6 +22,14 @@ class RegisterIn(BaseModel):
         return v
 
 
+class VerifiedRegisterIn(RegisterIn):
+    otp: str = Field(pattern=r"^\d{6}$")
+
+
+class OtpIn(BaseModel):
+    email: EmailStr
+
+
 class LoginIn(BaseModel):
     email: EmailStr
     password: str = Field(max_length=128)

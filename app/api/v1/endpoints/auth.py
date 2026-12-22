@@ -3,15 +3,21 @@ from sqlalchemy.orm import Session
 
 from app.database.session import get_db
 from app.middleware.rate_limit import rate_limit
-from app.schemas.schemas import AuthOut, ForgotIn, LoginIn, RefreshIn, RegisterIn, ResetIn
+from app.schemas.schemas import AuthOut, ForgotIn, LoginIn, OtpIn, RefreshIn, ResetIn, VerifiedRegisterIn
 from app.services import auth_service
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
 
+@router.post("/register/otp", status_code=202, dependencies=[Depends(rate_limit("otp", 5))])
+def register_otp(body: OtpIn, db: Session = Depends(get_db)):
+    auth_service.send_register_otp(db, body.email)
+    return {"message": "Verification code sent."}
+
+
 @router.post("/register", status_code=201, response_model=AuthOut, dependencies=[Depends(rate_limit("register", 10))])
-def register(body: RegisterIn, db: Session = Depends(get_db)):
-    return auth_service.register(db, body.name, body.email, body.password)
+def register(body: VerifiedRegisterIn, db: Session = Depends(get_db)):
+    return auth_service.register(db, body.name, body.email, body.password, body.otp)
 
 
 @router.post("/login", response_model=AuthOut, dependencies=[Depends(rate_limit("login", 10))])

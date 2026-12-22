@@ -1,3 +1,6 @@
+import hashlib
+import hmac
+import secrets
 from datetime import timedelta
 
 from sqlalchemy import select, update
@@ -8,10 +11,10 @@ from app.core.config import settings
 from app.core.exceptions import AppError
 from app.core.security import (aware, create_access_token, hash_password, hash_token, new_opaque_token, utcnow,
                                verify_password)
-from app.models.models import OAuthAccount, PasswordReset, Profile, RefreshToken, User
+from app.models.models import EmailOtp, OAuthAccount, PasswordReset, Profile, RefreshToken, User
 from app.services.activity_service import record
 from app.services.oauth_service import Identity
-from app.utils.email_utils import send_reset_email
+from app.utils.email_utils import send_otp_email, send_reset_email
 
 # Verified against a throwaway hash so unknown emails take similar time as wrong passwords.
 _DUMMY_HASH = hash_password("not-a-real-password-1")
@@ -24,10 +27,42 @@ def _issue(db: Session, user: User) -> dict:
     return {"access_token": create_access_token(user.id, user.role), "refresh_token": raw, "user": user}
 
 
-def register(db: Session, name: str, email: str, password: str) -> dict:
+def _otp_hash(email: str, code: str) -> str:
+    return hmac.new(settings.JWT_SECRET_KEY.encode(), f"{email}:{code}".encode(), hashlib.sha256).hexdigest()
+
+
+def send_register_otp(db: Session, email: str) -> None:
     email = email.lower().strip()
     if db.scalar(select(User).where(User.email == email)):
         raise AppError("EMAIL_TAKEN", "An account with this email already exists.", 409)
+    row = db.get(EmailOtp, email)
+    if row and utcnow() - aware(row.sent_at) < timedelta(seconds=60):
+        raise AppError("OTP_TOO_SOON", "Wait a minute before asking for another code.", 429)
+    code = f"{secrets.randbelow(1_000_000):06d}"
+    try:
+        send_otp_email(email, code)
+    except Exception:
+        raise AppError("EMAIL_FAILED", "We could not send the code. Please try again later.", 503)
+    db.merge(EmailOtp(email=email, code_hash=_otp_hash(email, code), attempts=0, sent_at=utcnow()))
+    db.commit()
+
+
+def _check_otp(db: Session, email: str, code: str) -> None:
+    row = db.get(EmailOtp, email)
+    if not row or row.attempts >= 5 or utcnow() - aware(row.sent_at) > timedelta(minutes=settings.OTP_EXPIRE_MINUTES):
+        raise AppError("OTP_EXPIRED", "This code has expired. Request a new one.", 400)
+    if not hmac.compare_digest(row.code_hash, _otp_hash(email, code)):
+        row.attempts += 1
+        db.commit()
+        raise AppError("OTP_INVALID", "That code is incorrect.", 400)
+    db.delete(row)  # single use; committed together with the new user
+
+
+def register(db: Session, name: str, email: str, password: str, otp: str) -> dict:
+    email = email.lower().strip()
+    if db.scalar(select(User).where(User.email == email)):
+        raise AppError("EMAIL_TAKEN", "An account with this email already exists.", 409)
+    _check_otp(db, email, otp)
     user = User(name=name.strip(), email=email, password_hash=hash_password(password))
     user.profile = Profile(interests=[])
     db.add(user)

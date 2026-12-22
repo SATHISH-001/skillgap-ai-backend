@@ -4,7 +4,7 @@ from tests.conftest import register
 def test_register_login_refresh_rotation_and_logout(client):
     _, d = register(client)
     assert d["user"]["email"] == "a@example.com" and "password" not in str(d)
-    assert client.post("/api/v1/auth/register", json={"name": "Dup", "email": "A@example.com", "password": "Passw0rdX"}).status_code == 409
+    assert client.post("/api/v1/auth/register/otp", json={"email": "A@example.com"}).status_code == 409
     assert client.post("/api/v1/auth/login", json={"email": "a@example.com", "password": "wrong"}).status_code == 401
 
     login = client.post("/api/v1/auth/login", json={"email": "a@example.com", "password": "Passw0rdX"}).json()

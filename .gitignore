@@ -6,4 +6,3 @@ storage/resumes/*
 storage/reports/*
 !storage/resumes/.gitkeep
 !storage/reports/.gitkeep
-

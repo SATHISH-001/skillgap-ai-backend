@@ -59,6 +59,14 @@ class RefreshToken(Base):
     created_at: Mapped[datetime] = created()
 
 
+class EmailOtp(Base):
+    __tablename__ = "email_otps"
+    email: Mapped[str] = mapped_column(String(254), primary_key=True)
+    code_hash: Mapped[str] = mapped_column(String(64))
+    attempts: Mapped[int] = mapped_column(default=0)
+    sent_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
 class PasswordReset(Base):
     __tablename__ = "password_resets"
     id: Mapped[str] = pk()

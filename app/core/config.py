@@ -22,7 +22,15 @@ class Settings(BaseSettings):
     JWT_SECRET_KEY: str = INSECURE_DEFAULT_SECRET
     JWT_ALGORITHM: str = "HS256"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 30
-    REFRESH_TOKEN_EXPIRE_DAYS: int = 7
+    REFRESH_TOKEN_EXPIRE_DAYS: int = 3650  # stay signed in until logout
+    OTP_EXPIRE_MINUTES: int = 10
+
+    # Email (leave SMTP_HOST empty in development: codes are printed in the backend log)
+    SMTP_HOST: str = ""
+    SMTP_PORT: int = 587
+    SMTP_USER: str = ""
+    SMTP_PASSWORD: str = ""
+    SMTP_FROM: str = ""
     RESET_TOKEN_EXPIRE_MINUTES: int = 30
 
     MAX_UPLOAD_SIZE_MB: int = 5
