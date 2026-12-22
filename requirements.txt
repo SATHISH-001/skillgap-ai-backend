@@ -1,0 +1,23 @@
+# MVP dependencies. Pin exact versions in a tested lockfile before deployment.
+fastapi
+uvicorn[standard]
+sqlalchemy
+psycopg2-binary
+alembic
+pydantic
+pydantic-settings
+python-dotenv
+python-multipart
+email-validator
+PyJWT[crypto]>=2.10
+pwdlib[argon2]
+pymupdf
+httpx
+pytest
+
+# Deferred (install when you reach those features):
+# google-genai            # optional Gemini drafting
+# sentence-transformers   # semantic matching (set USE_SEMANTIC_MATCHING=true)
+# transformers torch      # NER fine-tuning (ml/)
+# celery redis            # background jobs
+# pgvector                # vector search
