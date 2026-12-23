@@ -26,11 +26,11 @@ class Settings(BaseSettings):
     OTP_EXPIRE_MINUTES: int = 10
 
     # Email (leave SMTP_HOST empty in development: codes are printed in the backend log)
-    SMTP_HOST: str = "smtp.gmail.com"
+    SMTP_HOST: str = ""
     SMTP_PORT: int = 587
-    SMTP_USER: str = "skillgap2027@gmail.com"
-    SMTP_PASSWORD: str = "oxlgbjgyhtnyquqj"
-    SMTP_FROM: str = "skillgap2027@gmail.com"
+    SMTP_USER: str = ""
+    SMTP_PASSWORD: str = ""
+    SMTP_FROM: str = ""
     RESET_TOKEN_EXPIRE_MINUTES: int = 30
 
     MAX_UPLOAD_SIZE_MB: int = 5

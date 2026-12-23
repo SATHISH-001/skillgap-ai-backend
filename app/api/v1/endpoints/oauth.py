@@ -42,8 +42,8 @@ def _limit(name: str, n: int = 20):
 
 @router.post("/google/nonce", dependencies=_limit("google_nonce", 30))
 def google_nonce(db: Session = Depends(get_db)):
-    oauth_service.google_client_ids()
-    return {"nonce": oauth_service.issue(db, "google_nonce", oauth_service.NONCE_TTL)}
+    client_id = oauth_service.google_client_ids()[0]  # public value; the app uses it if its own .env has none
+    return {"client_id": client_id, "nonce": oauth_service.issue(db, "google_nonce", oauth_service.NONCE_TTL)}
 
 
 @router.post("/google", response_model=AuthOut, dependencies=_limit("oauth"))

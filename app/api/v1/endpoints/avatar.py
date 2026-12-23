@@ -1,7 +1,9 @@
+import base64
 from pathlib import Path
 
 from fastapi import APIRouter, Depends, File, UploadFile
 from fastapi.responses import FileResponse
+from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
@@ -28,7 +30,24 @@ def remove_files(user_id: str) -> None:
 
 @router.post("", status_code=204)
 async def upload(file: UploadFile = File(...), user: User = Depends(get_current_user), db: Session = Depends(get_db)):
-    data = await file.read(MAX_BYTES + 1)
+    _save(await file.read(MAX_BYTES + 1), user, db)
+
+
+class PhotoIn(BaseModel):
+    image: str = Field(max_length=3_000_000)  # base64
+
+
+@router.post("/base64", status_code=204)
+def upload_base64(body: PhotoIn, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    """Used by the app: plain JSON is more reliable than multipart on phones."""
+    try:
+        data = base64.b64decode(body.image, validate=True)
+    except ValueError:
+        raise AppError("IMAGE_INVALID", "Upload a JPEG, PNG or WebP image.", 422)
+    _save(data, user, db)
+
+
+def _save(data: bytes, user: User, db: Session) -> None:
     if len(data) > MAX_BYTES:
         raise AppError("IMAGE_TOO_LARGE", "Choose an image under 2 MB.", 413)
     kind = next((v for k, v in TYPES.items() if data.startswith(k)), None) or (("webp", "image/webp") if data[:4] == b"RIFF" and data[8:12] == b"WEBP" else None)
