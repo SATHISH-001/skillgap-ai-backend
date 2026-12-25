@@ -170,10 +170,36 @@ def forgot_password(db: Session, email: str) -> None:
     user = db.scalar(select(User).where(User.email == email.lower().strip()))
     if not user:
         return
+    key, now = f"reset:{user.email}", utcnow()
+    otp = db.get(EmailOtp, key)
+    if otp and now - aware(otp.sent_at) < timedelta(seconds=60):
+        return
+    code = f"{secrets.randbelow(1_000_000):06d}"
+    if not otp:
+        otp = EmailOtp(email=key)
+        db.add(otp)
+    otp.code_hash, otp.attempts, otp.sent_at = hash_token(key + code), 0, now
+    db.commit()
+    send_reset_email(user.email, code)
+
+
+def verify_reset_code(db: Session, email: str, code: str) -> str:
+    """Swaps a correct 6-digit code for a single-use reset token."""
+    key = f"reset:{email.lower().strip()}"
+    otp = db.get(EmailOtp, key)
+    bad = AppError("INVALID_RESET_CODE", "This reset code is invalid or has expired.", 400)
+    if not otp or otp.attempts >= 5 or utcnow() - aware(otp.sent_at) > timedelta(minutes=settings.OTP_EXPIRE_MINUTES):
+        raise bad
+    if not hmac.compare_digest(otp.code_hash, hash_token(key + code)):
+        otp.attempts += 1
+        db.commit()
+        raise bad
+    user = db.scalar(select(User).where(User.email == key[6:]))
     raw, hashed = new_opaque_token()
     db.add(PasswordReset(user_id=user.id, token_hash=hashed, expires_at=utcnow() + timedelta(minutes=settings.RESET_TOKEN_EXPIRE_MINUTES)))
+    db.delete(otp)
     db.commit()
-    send_reset_email(user.email, raw)
+    return raw
 
 
 def reset_password(db: Session, raw: str, new_password: str) -> None:

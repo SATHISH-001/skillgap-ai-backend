@@ -15,6 +15,7 @@ pymupdf
 httpx
 pytest
 psycopg[binary]
+firebase-admin
 
 # Deferred (install when you reach those features):
 # google-genai            # optional Gemini drafting

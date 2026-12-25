@@ -26,11 +26,11 @@ class Settings(BaseSettings):
     OTP_EXPIRE_MINUTES: int = 10
 
     # Email (leave SMTP_HOST empty in development: codes are printed in the backend log)
-    SMTP_HOST: str = "smtp.gmail.com"
+    SMTP_HOST: str = ""
     SMTP_PORT: int = 587
-    SMTP_USER: str = "skillgap2027@gmail.com"
-    SMTP_PASSWORD: str = "oxlgbjgyhtnyquqj"
-    SMTP_FROM: str = "skillgap2027@gmail.com"
+    SMTP_USER: str = ""
+    SMTP_PASSWORD: str = ""
+    SMTP_FROM: str = ""
     RESET_TOKEN_EXPIRE_MINUTES: int = 30
 
     MAX_UPLOAD_SIZE_MB: int = 5
@@ -46,6 +46,10 @@ class Settings(BaseSettings):
     GITHUB_REDIRECT_URI: str = ""
     # Exact app addresses the backend may redirect to after GitHub sign-in (comma separated)
     OAUTH_RETURN_URIS: str = "http://localhost:8081/oauth/github,skillgap://oauth/github"
+
+    # Aptitude test site (single sign-on through Firebase)
+    APTITUDE_URL: str = ""  # e.g. https://testskill.web.app
+    FIREBASE_SERVICE_ACCOUNT_FILE: str = ""  # path to the service account JSON; keep it out of git
 
     # AI Configuration
     GEMINI_API_KEY: str = ""

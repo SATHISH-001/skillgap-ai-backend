@@ -1,3 +1,4 @@
+from pydantic import BaseModel, Field
 from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
 
@@ -45,3 +46,13 @@ def forgot(body: ForgotIn, db: Session = Depends(get_db)):
 def reset(body: ResetIn, db: Session = Depends(get_db)):
     auth_service.reset_password(db, body.token, body.new_password)
     return {"message": "Password updated."}
+
+
+class ResetCodeIn(BaseModel):
+    email: str = Field(max_length=254)
+    code: str = Field(pattern=r"^\d{6}$")
+
+
+@router.post("/verify-reset-code", dependencies=[Depends(rate_limit("reset_code", 10))])
+def verify_reset(body: ResetCodeIn, db: Session = Depends(get_db)):
+    return {"token": auth_service.verify_reset_code(db, body.email, body.code)}

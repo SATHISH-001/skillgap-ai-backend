@@ -36,6 +36,13 @@ def test_password_reset(client, monkeypatch):
     assert client.post("/api/v1/auth/forgot-password", json={"email": "nobody@example.com"}).status_code == 202
     assert client.post("/api/v1/auth/forgot-password", json={"email": "a@example.com"}).status_code == 202
     assert client.post("/api/v1/auth/reset-password", json={"token": "bogus", "new_password": "NewPass123"}).status_code == 400
+    verify = "/api/v1/auth/verify-reset-code"
+    wrong = "000000" if sent["token"] != "000000" else "111111"
+    assert client.post(verify, json={"email": "a@example.com", "code": wrong}).status_code == 400
+    done = client.post(verify, json={"email": "a@example.com", "code": sent["token"]})
+    assert done.status_code == 200
+    assert client.post(verify, json={"email": "a@example.com", "code": sent["token"]}).status_code == 400
+    sent["token"] = done.json()["token"]
     assert client.post("/api/v1/auth/reset-password", json={"token": sent["token"], "new_password": "NewPass123"}).status_code == 200
     assert client.post("/api/v1/auth/login", json={"email": "a@example.com", "password": "NewPass123"}).status_code == 200
     assert client.post("/api/v1/auth/reset-password", json={"token": sent["token"], "new_password": "Another123"}).status_code == 400
